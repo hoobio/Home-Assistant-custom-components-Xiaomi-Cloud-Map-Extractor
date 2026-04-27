@@ -16,7 +16,7 @@ from .connector.utils.exceptions import (
     CaptchaRequiredException,
     DeviceNotFoundException,
 )
-from .const import DOMAIN, DEFAULT_UPDATE_INTERVAL
+from .const import DOMAIN, DEFAULT_UPDATE_INTERVAL, ACTIVE_UPDATE_INTERVAL, IDLE_UPDATE_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -34,7 +34,7 @@ class XiaomiCloudMapExtractorDataUpdateCoordinator(DataUpdateCoordinator[XiaomiC
 
     async def update_data(self: Self) -> XiaomiCloudMapExtractorData:
         try:
-            return await self.connector.get_data()
+            data = await self.connector.get_data()
         except (
                 FailedLoginException,
                 InvalidCredentialsException,
@@ -49,6 +49,11 @@ class XiaomiCloudMapExtractorDataUpdateCoordinator(DataUpdateCoordinator[XiaomiC
         except XiaomiCloudMapExtractorException as err:
             _LOGGER.error(err)
             raise UpdateFailed(err) from err
+        new_interval = ACTIVE_UPDATE_INTERVAL if self.connector.is_active else IDLE_UPDATE_INTERVAL
+        if self.update_interval != new_interval:
+            _LOGGER.debug("Switching update interval to %s", new_interval)
+            self.update_interval = new_interval
+        return data
 
     async def force_update_data(self) -> None:
         self.connector.force_refresh()

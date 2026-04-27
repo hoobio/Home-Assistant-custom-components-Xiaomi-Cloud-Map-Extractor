@@ -17,7 +17,9 @@ PLATFORMS: list[Platform] = [
 ]
 
 CONTENT_TYPE: Final = "image/png"
-DEFAULT_UPDATE_INTERVAL: Final = timedelta(seconds=10)
+DEFAULT_UPDATE_INTERVAL: Final = timedelta(seconds=30)
+ACTIVE_UPDATE_INTERVAL: Final = timedelta(seconds=3)
+IDLE_UPDATE_INTERVAL: Final = timedelta(seconds=30)
 
 CONF_USED_MAP_API: Final = "used_map_api"
 CONF_SERVER: Final = "server"

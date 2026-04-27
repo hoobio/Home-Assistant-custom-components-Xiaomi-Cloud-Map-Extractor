@@ -39,6 +39,7 @@ async def async_setup_entry(
 
 
 class XiaomiCloudMapExtractorCamera(XiaomiCloudMapExtractorEntity, Camera):
+    _attr_should_poll = False
 
     def __init__(
             self: Self,

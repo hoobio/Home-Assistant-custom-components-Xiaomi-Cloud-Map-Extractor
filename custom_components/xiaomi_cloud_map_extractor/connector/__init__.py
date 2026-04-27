@@ -62,6 +62,7 @@ class XiaomiCloudMapExtractorConnector:
     _forced_refresh: bool
     _auto_update: bool
     _last_hash: str | None
+    _last_fetched_map: bool
 
     def __init__(
         self: Self,
@@ -81,14 +82,21 @@ class XiaomiCloudMapExtractorConnector:
         self._forced_refresh = False
         self._auto_update = True
         self._last_hash = None
+        self._last_fetched_map = False
 
     async def get_data(self: Self) -> XiaomiCloudMapExtractorData:
-        if self._should_get_map():
+        if await self._should_get_map():
             _LOGGER.debug("Downloading new map.")
+            self._last_fetched_map = True
             await self._get_map()
         else:
             _LOGGER.debug("Using cached map.")
+            self._last_fetched_map = False
         return self._map_cache
+
+    @property
+    def is_active(self: Self) -> bool:
+        return self._last_fetched_map
 
     async def _update(self: Self) -> None:
         if self._cloud_connector is None:
@@ -142,15 +150,13 @@ class XiaomiCloudMapExtractorConnector:
             _LOGGER.error("Failed to retrieve model")
             raise DeviceNotFoundException()
 
-    def _should_get_map(self: Self) -> bool:
+    async def _should_get_map(self: Self) -> bool:
         if self._forced_refresh:
             self._forced_refresh = False
             return True
-        return (
-            self._map_cache is None or
-            self._vacuum_connector is None or
-            (self._vacuum_connector.should_update_map and self._auto_update)
-        )
+        if self._map_cache is None or self._vacuum_connector is None:
+            return True
+        return self._auto_update and await self._vacuum_connector.should_update_map()
 
     async def _get_map(self: Self) -> None:
         try:

@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import json
 import logging
@@ -84,11 +85,14 @@ class XiaomiCloudVacuum(BaseXiaomiCloudVacuumV2):
 
         self._vacuum_map = next((mapping for models, mapping in _NON_STANDARD_MAP_PROP if self.model in models), XiaomiVacuumPropertyMapping())
 
-    @property
-    def should_update_map(self: Self) -> bool:
+    async def should_update_map(self: Self) -> bool:
         try:
-            status_value = self._miot_device.get_property_by(self._status_mapping.siid,
-                                                             self._status_mapping.piid)[0]["value"]
+            status_response = await asyncio.to_thread(
+                self._miot_device.get_property_by,
+                self._status_mapping.siid,
+                self._status_mapping.piid,
+            )
+            status_value = status_response[0]["value"]
 
             if status_value in self._status_mapping.idle_at:
                 self._off_counter += 1
@@ -116,11 +120,15 @@ class XiaomiCloudVacuum(BaseXiaomiCloudVacuumV2):
         return self._xiaomi_map_data_parser
     
     async def get_map_name(self: Self) -> str:
-        response = self._miot_device.get_property_by(self._vacuum_map.siid,
-                                                     self._vacuum_map.piid)[0].get("value")
+        raw_response = await asyncio.to_thread(
+            self._miot_device.get_property_by,
+            self._vacuum_map.siid,
+            self._vacuum_map.piid,
+        )
+        response = raw_response[0].get("value")
 
         if response is None:
-            return super().get_map_name()
+            return await super().get_map_name()
 
         if isinstance(response, int):
             return str(response)
@@ -132,7 +140,7 @@ class XiaomiCloudVacuum(BaseXiaomiCloudVacuumV2):
                 if isinstance(response, str) and "/" in response:
                     map_name = response
             if map_name is None:
-                return super().get_map_name()
+                return await super().get_map_name()
             return map_name.split("/")[-1]
 
     async def get_map_url(self, map_name: str) -> str | None:
